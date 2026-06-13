@@ -1,117 +1,88 @@
 # forge-buoi4
 
-Forge app **Custom UI** cho Jira với module `jira:issuePanel` — hiển thị thông tin issue và debug context trực tiếp từ frontend.
+Forge app **Custom UI** cho Jira với module `jira:issuePanel` — hiển thị thông tin issue, debug context, và hỗ trợ **hot reload** qua `forge tunnel` + Vite.
 
 ## Chức năng
 
 - Issue panel **Hello World** trên trang chi tiết Jira issue.
-- Dùng `getContext()` (từ `@forge/bridge` view API) để lấy context và hiển thị bảng **Debug Context**.
-- Dùng `requestJira()` (không dùng `invoke`) để gọi Jira REST API lấy chi tiết issue.
-- Hiển thị: **key**, **summary**, **status**, **priority**, **assignee**, **created date**.
-- CSS tùy chỉnh: bảng có border, alternating row colors, hover effect — không làm được trong UI Kit.
-- Sau khi load xong, gọi `showFlag()` với message `Issue loaded: PROJ-123`.
+- `getContext()` → bảng **Debug Context**.
+- `requestJira()` → lấy key, summary, status, priority, assignee, created date.
+- CSS tùy chỉnh (border, alternating rows, gradient, font Georgia/Courier).
+- `showFlag()` sau khi load: `Issue loaded: PROJ-123`.
+- Component **DevBanner** — demo hot reload khi dev.
 
-## Bridge APIs sử dụng
+## Dev workflow: forge tunnel + Vite
 
-| API | Mục đích |
-| --- | --- |
-| `view.getContext()` | Lấy context (issue key, project, accountId, siteUrl, …) |
-| `requestJira()` | Gọi `GET /rest/api/3/issue/{key}` với quyền user hiện tại |
-| `showFlag()` | Hiển thị flag thông báo sau khi load issue thành công |
+Chạy song song từ thư mục gốc:
 
-## Cấu trúc thư mục
+```bash
+npm run dev
+```
+
+Lệnh này khởi động **Vite** (`localhost:5173`) và **forge tunnel** cùng lúc. `manifest.yml` đã cấu hình `tunnel.port: 5173` để Forge proxy request Custom UI về Vite dev server thay vì thư mục `build/`.
+
+**Workflow:** deploy manifest một lần (khi thêm `tunnel.port`) → chạy `npm run dev` → mở issue trên Jira (Chrome/Firefox, cùng máy chạy tunnel) → sửa CSS hoặc thêm component → Vite HMR cập nhật ngay, **không cần `npm run build` hay `forge deploy`**.
+
+**Lợi ích:** feedback tức thì (~1–2 giây) thay vì chu kỳ build + deploy (~43 giây). Phù hợp khi tinh chỉnh UI, thử layout/font/màu, hoặc thêm component mới. Chỉ cần deploy lại khi đổi `manifest.yml`, scope, hoặc backend resolver.
+
+| Cách | Thời gian ước lượng | Khi nào dùng |
+| --- | --- | --- |
+| **Tunnel + Vite** | ~1–2 giây (HMR) | Dev UI: CSS, component, layout |
+| **Build + deploy** | ~43 giây (đo thực tế) | Đổi manifest, scope, backend, release |
+
+> Lưu ý: tunnel chỉ hoạt động trên Chrome/Firefox, cùng máy chạy CLI, app đã deploy ít nhất một lần. Đổi `manifest.yml` → `forge deploy` trước khi tunnel nhận config mới.
+
+## Cấu trúc
 
 ```
 forge-buoi4/
-├── manifest.yml
-├── src/
-│   └── index.js              # Resolver (giữ cho issuePanel module)
-├── static/
-│   └── app/
-│       ├── vite.config.js
-│       ├── index.html
-│       ├── package.json
-│       ├── src/
-│       │   ├── main.jsx
-│       │   ├── App.jsx       # getContext + requestJira + showFlag
-│       │   └── App.css       # Custom table styling
-│       └── build/
-├── package.json
-└── README.md
+├── manifest.yml              # tunnel.port: 5173
+├── src/index.js
+├── static/app/
+│   ├── vite.config.js        # base: './', server.port: 5173
+│   └── src/
+│       ├── App.jsx
+│       ├── App.css
+│       └── DevBanner.jsx     # component demo hot reload
+└── package.json              # npm run dev (concurrently)
 ```
 
 ## Yêu cầu
 
-- Node.js 20+ (khuyến nghị 22)
-- [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/)
-- Jira Cloud dev site
-- Scope `read:jira-work` (đã khai báo trong `manifest.yml`)
+- Node.js 22
+- Forge CLI
+- Jira Cloud dev site (`khangnd97.atlassian.net`)
 
-## Cài đặt lần đầu
+## Cài đặt
 
 ```bash
 npm install
 cd static/app && npm install && cd ../..
-forge register forge-buoi4
 ```
 
-## Build Custom UI
+## Dev (hot reload)
+
+```bash
+npm run dev
+# hoặc tách 2 terminal:
+# Terminal 1: cd static/app && npm run dev
+# Terminal 2: forge tunnel
+```
+
+Mở issue trên Jira → panel **Hello World (DEVELOPMENT)** → sửa `App.css` hoặc `DevBanner.jsx` → thấy thay đổi ngay.
+
+## Production deploy
 
 ```bash
 cd static/app && npm run build
+cd ../.. && forge deploy
 ```
-
-`vite.config.js` phải có `base: './'` để asset load đúng trên Forge CDN.
-
-## Deploy và cài lên Jira
-
-```bash
-forge deploy
-forge install --site <your-site>.atlassian.net --product jira
-```
-
-Nếu thêm scope mới, upgrade installation:
-
-```bash
-forge install --upgrade --site <your-site>.atlassian.net --product jira
-```
-
-App đã cài trên `khangnd97.atlassian.net`.
 
 ## Kiểm tra trên Jira
 
-1. Mở https://khangnd97.atlassian.net và mở một issue bất kỳ.
-2. Tìm panel **Hello World (DEVELOPMENT)**.
-3. Xác nhận:
-   - Bảng **Debug Context** hiển thị accountId, issue.key, project.key, …
-   - Bảng **Issue Details** hiển thị key, summary, status, priority, assignee, created.
-   - Bảng có border và màu xen kẽ từng dòng.
-   - Flag xanh **Issue loaded: KEY-123** xuất hiện sau khi load xong.
-
-## Luồng dữ liệu
-
-```
-App mount
-  → getContext()           → hiển thị Debug Context table
-  → requestJira(/issue/…)  → parse fields → hiển thị Issue Details table
-  → showFlag()             → "Issue loaded: PROJ-123"
-```
-
-## Lệnh hữu ích
-
-```bash
-forge lint
-forge deploy
-forge install --upgrade
-forge tunnel
-forge logs
-```
-
-## Ghi chú kỹ thuật
-
-- `requestJira()` chạy với quyền **user hiện tại**, không phải app — user phải có quyền xem issue.
-- Custom UI chạy trong iframe; CSS tùy chỉnh hoàn toàn tự do so với UI Kit.
-- Sau mỗi thay đổi frontend: `cd static/app && npm run build` rồi `forge deploy`.
+1. Mở https://khangnd97.atlassian.net → mở một issue.
+2. Panel **Hello World (DEVELOPMENT)** hiển thị banner **TUNNEL + VITE**, bảng Debug Context và Issue Details.
+3. Khi dev: chạy `npm run dev`, sửa CSS → màu/font/layout đổi ngay trên Jira.
 
 ## App ID
 

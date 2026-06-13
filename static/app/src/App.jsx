@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { view, requestJira, showFlag } from '@forge/bridge';
+import DevBanner from './DevBanner';
 import './App.css';
 
 const { getContext } = view;
@@ -128,7 +129,11 @@ function App() {
 
   return (
     <div className="app-container">
-      <h2 className="app-title">Issue Panel</h2>
+      <DevBanner />
+      <header className="app-header">
+        <h2 className="app-title">Issue Panel</h2>
+        <span className="app-subtitle">Custom UI · forge tunnel</span>
+      </header>
 
       {loading && <p className="status-message">Loading...</p>}
       {error && <p className="error-message">{error}</p>}

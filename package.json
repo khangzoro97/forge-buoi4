@@ -3,7 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
+  "scripts": {
+    "dev:ui": "npm run dev --prefix static/app",
+    "dev:tunnel": "forge tunnel",
+    "dev": "concurrently -n vite,tunnel -c cyan,magenta \"npm run dev:ui\" \"npm run dev:tunnel\""
+  },
   "dependencies": {
     "@forge/resolver": "^1.8.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
   }
 }
