@@ -1,12 +1,17 @@
 modules:
-  jira:issuePanel:
-    - key: hello-world-panel
+  jira:projectPage:
+    - key: sprint-dashboard
       resource: main
       resolver:
         function: resolver
-      viewportSize: medium
-      title: Hello World
-      icon: https://developer.atlassian.com/platform/forge/images/issue-panel-icon.svg
+      title: Sprint Dashboard
+      pages:
+        - title: Overview
+          route: overview
+        - title: Burndown Chart
+          route: burndown
+        - title: Issues
+          route: issues
   function:
     - key: resolver
       handler: index.handler
