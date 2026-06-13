@@ -1,25 +1,17 @@
 modules:
   jira:projectPage:
     - key: sprint-dashboard
-      resource: main
+      resource: sprint-dashboard-ui
+      title: Sprint Dashboard
+      render: native
       resolver:
         function: resolver
-      title: Sprint Dashboard
-      pages:
-        - title: Overview
-          route: overview
-        - title: Burndown Chart
-          route: burndown
-        - title: Issues
-          route: issues
   function:
     - key: resolver
       handler: index.handler
 resources:
-  - key: main
-    path: static/app/build
-    tunnel:
-      port: 5173
+  - key: sprint-dashboard-ui
+    path: src/frontend/sprint-dashboard.jsx
 permissions:
   scopes:
     - read:jira-work
