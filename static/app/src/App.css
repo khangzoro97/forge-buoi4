@@ -1,0 +1,79 @@
+.app-container {
+  padding: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #172b4d;
+}
+
+.app-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.section {
+  margin-bottom: 20px;
+}
+
+.section-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #42526e;
+}
+
+.status-message {
+  margin: 0 0 12px;
+  color: #6b778c;
+}
+
+.error-message {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #ff5630;
+  border-radius: 4px;
+  background: #ffebe6;
+  color: #bf2600;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #dfe1e6;
+  font-size: 13px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 12px;
+  border: 1px solid #dfe1e6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table th {
+  background: #f4f5f7;
+  font-weight: 600;
+  color: #42526e;
+}
+
+.data-table tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+
+.data-table tbody tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+.data-table tbody tr:hover {
+  background: #ebecf0;
+}
+
+.data-table td:first-child {
+  width: 35%;
+  font-weight: 500;
+  color: #42526e;
+}
+
+.data-table td:last-child {
+  word-break: break-word;
+}

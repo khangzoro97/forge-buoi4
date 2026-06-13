@@ -1,87 +1,101 @@
 # forge-buoi4
 
-Forge app **Custom UI** cho Jira với module `jira:issuePanel` — hiển thị panel **Hello World** trên mọi issue.
+Forge app **Custom UI** cho Jira với module `jira:issuePanel` — hiển thị thông tin issue và debug context trực tiếp từ frontend.
 
 ## Chức năng
 
-- Issue panel **Hello World** trong trang chi tiết Jira issue.
-- Frontend React (Vite) gọi resolver `getText` qua `@forge/bridge`.
-- Resolver trả về `"Hello, world!"` từ backend Forge.
+- Issue panel **Hello World** trên trang chi tiết Jira issue.
+- Dùng `getContext()` (từ `@forge/bridge` view API) để lấy context và hiển thị bảng **Debug Context**.
+- Dùng `requestJira()` (không dùng `invoke`) để gọi Jira REST API lấy chi tiết issue.
+- Hiển thị: **key**, **summary**, **status**, **priority**, **assignee**, **created date**.
+- CSS tùy chỉnh: bảng có border, alternating row colors, hover effect — không làm được trong UI Kit.
+- Sau khi load xong, gọi `showFlag()` với message `Issue loaded: PROJ-123`.
+
+## Bridge APIs sử dụng
+
+| API | Mục đích |
+| --- | --- |
+| `view.getContext()` | Lấy context (issue key, project, accountId, siteUrl, …) |
+| `requestJira()` | Gọi `GET /rest/api/3/issue/{key}` với quyền user hiện tại |
+| `showFlag()` | Hiển thị flag thông báo sau khi load issue thành công |
 
 ## Cấu trúc thư mục
 
 ```
 forge-buoi4/
-├── manifest.yml          # Khai báo jira:issuePanel + resource Custom UI
+├── manifest.yml
 ├── src/
-│   └── index.js          # Resolver backend (getText)
+│   └── index.js              # Resolver (giữ cho issuePanel module)
 ├── static/
-│   └── app/              # React Custom UI (Vite)
+│   └── app/
 │       ├── vite.config.js
 │       ├── index.html
 │       ├── package.json
 │       ├── src/
 │       │   ├── main.jsx
-│       │   └── App.jsx
-│       └── build/        # Output sau npm run build (deploy lên Forge)
+│       │   ├── App.jsx       # getContext + requestJira + showFlag
+│       │   └── App.css       # Custom table styling
+│       └── build/
 ├── package.json
 └── README.md
 ```
-
-| File | Mô tả |
-| --- | --- |
-| `manifest.yml` | `jira:issuePanel` → resource `main` → `static/app/build` |
-| `src/index.js` | Resolver `getText` trả về `"Hello, world!"` |
-| `static/app/vite.config.js` | `base: './'` — bắt buộc để asset load đúng trên Forge CDN |
-| `static/app/src/App.jsx` | UI Hello World + gọi `invoke('getText')` |
 
 ## Yêu cầu
 
 - Node.js 20+ (khuyến nghị 22)
 - [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/)
 - Jira Cloud dev site
+- Scope `read:jira-work` (đã khai báo trong `manifest.yml`)
 
 ## Cài đặt lần đầu
 
 ```bash
-# Root — backend dependencies
 npm install
-
-# Custom UI — frontend dependencies
 cd static/app && npm install && cd ../..
-
-# Đăng ký app (chỉ lần đầu, cần chọn Developer Space)
 forge register forge-buoi4
 ```
 
 ## Build Custom UI
 
-Mỗi khi sửa code frontend, build lại trước khi deploy:
-
 ```bash
 cd static/app && npm run build
 ```
 
-Kiểm tra `static/app/build/index.html` — script phải dùng đường dẫn tương đối (`./assets/...`), không phải `/assets/...`.
+`vite.config.js` phải có `base: './'` để asset load đúng trên Forge CDN.
 
 ## Deploy và cài lên Jira
 
 ```bash
-# Từ thư mục gốc forge-buoi4
 forge deploy
 forge install --site <your-site>.atlassian.net --product jira
 ```
 
-App đã deploy lên **development** và cài trên `khangnd97.atlassian.net`.
+Nếu thêm scope mới, upgrade installation:
+
+```bash
+forge install --upgrade --site <your-site>.atlassian.net --product jira
+```
+
+App đã cài trên `khangnd97.atlassian.net`.
 
 ## Kiểm tra trên Jira
 
-1. Mở Jira dev site: https://khangnd97.atlassian.net
-2. Tạo hoặc mở một issue bất kỳ.
-3. Tìm panel **Hello World (DEVELOPMENT)** trên trang issue.
-4. Panel phải hiển thị:
-   - Tiêu đề **Hello World**
-   - Nội dung **Hello, world!** (sau khi resolver trả về)
+1. Mở https://khangnd97.atlassian.net và mở một issue bất kỳ.
+2. Tìm panel **Hello World (DEVELOPMENT)**.
+3. Xác nhận:
+   - Bảng **Debug Context** hiển thị accountId, issue.key, project.key, …
+   - Bảng **Issue Details** hiển thị key, summary, status, priority, assignee, created.
+   - Bảng có border và màu xen kẽ từng dòng.
+   - Flag xanh **Issue loaded: KEY-123** xuất hiện sau khi load xong.
+
+## Luồng dữ liệu
+
+```
+App mount
+  → getContext()           → hiển thị Debug Context table
+  → requestJira(/issue/…)  → parse fields → hiển thị Issue Details table
+  → showFlag()             → "Issue loaded: PROJ-123"
+```
 
 ## Lệnh hữu ích
 
@@ -89,15 +103,14 @@ App đã deploy lên **development** và cài trên `khangnd97.atlassian.net`.
 forge lint
 forge deploy
 forge install --upgrade
-forge tunnel          # dev local với hot reload
+forge tunnel
 forge logs
 ```
 
 ## Ghi chú kỹ thuật
 
-- **Custom UI** chạy trong iframe; Forge host static assets từ thư mục `build/`.
-- `vite.config.js` phải có `base: './'` để tránh lỗi MIME type khi deploy.
-- Không dùng `<base href="/">` trong `index.html`.
+- `requestJira()` chạy với quyền **user hiện tại**, không phải app — user phải có quyền xem issue.
+- Custom UI chạy trong iframe; CSS tùy chỉnh hoàn toàn tự do so với UI Kit.
 - Sau mỗi thay đổi frontend: `cd static/app && npm run build` rồi `forge deploy`.
 
 ## App ID
