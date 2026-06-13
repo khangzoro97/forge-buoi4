@@ -1,0 +1,4 @@
+node_modules/
+.forge/
+static/app/build/
+static/app/node_modules/

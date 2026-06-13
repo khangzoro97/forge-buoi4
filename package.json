@@ -1,0 +1,9 @@
+{
+  "name": "forge-buoi4",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "@forge/resolver": "^1.8.0"
+  }
+}
